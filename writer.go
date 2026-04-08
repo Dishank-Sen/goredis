@@ -25,12 +25,11 @@ func (w *Writer) write(r Result) error{
 		w.Conn.Write([]byte(resp))
 
 	case ErrorResult:
-		// !<length>\r\n<error>\r\n
-		resp := fmt.Sprintf("!%d\r\n%s\r\n", len(r.Err.Error()), r.Err.Error())
+		resp := fmt.Sprintf("-ERR %s\r\n", r.Err.Error())
 		w.Conn.Write([]byte(resp))
 	
 	case NilResult:
-		w.Conn.Write([]byte("_\r\n"))
+		w.Conn.Write([]byte("$-1\r\n"))
 		
 	case OkResult:
 		w.Conn.Write([]byte("+OK\r\n"))
