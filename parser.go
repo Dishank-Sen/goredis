@@ -10,11 +10,13 @@ import (
 
 type Parser struct{
 	Reader *bufio.Reader
+	Store *Store
 }
 
-func NewParser(r *bufio.Reader) *Parser{
+func NewParser(r *bufio.Reader, s *Store) *Parser{
 	return &Parser{
 		Reader: r,
+		Store: s,
 	}
 }
 
@@ -48,5 +50,5 @@ func (p *Parser) Array() (Commander, error){
 		cmd[i] = string(data)
 	}
 	fmt.Println(cmd)
-	return NewArrayCommand(cmd), nil
+	return NewArrayCommand(cmd, p.Store), nil
 }

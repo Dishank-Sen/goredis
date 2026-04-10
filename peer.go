@@ -16,13 +16,14 @@ type Peer struct{
 }
 
 func NewPeer(conn net.Conn) *Peer {
-    reader := bufio.NewReader(conn)
+    r := bufio.NewReader(conn)
+	s := NewStore()
 
     return &Peer{
         Conn:   conn,
-        Reader: reader,
-        Parser: NewParser(reader),
-		Store: NewStore(),
+        Reader: r,
+        Parser: NewParser(r, s),
+		Store: s,
 		Writer: NewWriter(conn),
     }
 }
@@ -45,7 +46,7 @@ func (p *Peer) handle() error{
 			if err != nil{
 				return err
 			}
-			result := cmd.Execute(p.Store)
+			result := cmd.Execute()
 			if err := p.Writer.write(result); err != nil{
 				return err
 			}

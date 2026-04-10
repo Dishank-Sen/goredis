@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 type Commander interface{
-	Execute(s *Store) Result
+	Execute() Result
 }
 
 type ResultType int
@@ -25,11 +25,13 @@ type Result struct{
 
 type ArrayCommand struct{
 	Array []string
+	Store *Store
 }
 
-func NewArrayCommand(cmd []string) *ArrayCommand{
+func NewArrayCommand(cmd []string, s *Store) *ArrayCommand{
 	return &ArrayCommand{
 		Array: cmd,
+		Store: s,
 	}
 }
 
@@ -40,18 +42,18 @@ func NewArrayCommand(cmd []string) *ArrayCommand{
 // DEL key
 // EXISTS key
 
-func (a *ArrayCommand) Execute(s *Store) Result{
+func (a *ArrayCommand) Execute() Result{
 	switch a.Array[0] {
 	case "SET":
-		return a.setHandler(s)
+		return a.setHandler()
 	case "GET":
-		return a.getHandler(s)
+		return a.getHandler()
 	case "MSET":
-		return a.msetHandler(s)
+		return a.msetHandler()
 	case "DEL":
-		return a.delHandler(s)
+		return a.delHandler()
 	case "EXISTS":
-		return a.existsHandler(s)
+		return a.existsHandler()
 	default:
 		return a.defaultResult()
 	}
@@ -64,17 +66,21 @@ func (a *ArrayCommand) defaultResult() Result{
 	}
 }
 
-func (a *ArrayCommand) setHandler(s *Store) Result{
+func (a *ArrayCommand) setHandler() Result{
+	a.Store.mu.Lock()
+	defer a.Store.mu.Unlock()
 	// SET, key, value
-	s.Map[a.Array[1]] = a.Array[2]
+	a.Store.Map[a.Array[1]] = a.Array[2]
 	return Result{
 		Type: OkResult,
 	}
 }
 
-func (a *ArrayCommand) getHandler(s *Store) Result{
+func (a *ArrayCommand) getHandler() Result{
+	a.Store.mu.Lock()
+	defer a.Store.mu.Unlock()
 	// GET, key
-	key, ok := s.Map[a.Array[1]]
+	key, ok := a.Store.Map[a.Array[1]]
 	if !ok{
 		return Result{
 			Type: NilResult,
@@ -86,14 +92,22 @@ func (a *ArrayCommand) getHandler(s *Store) Result{
 	}
 }
 
-func (a *ArrayCommand) msetHandler(s *Store) Result{
+func (a *ArrayCommand) msetHandler() Result{
+	a.Store.mu.Lock()
+	// MSET, key1, value1, key2, value2
+	defer a.Store.mu.Unlock()
+	for i := 1; i < len(a.Array); i += 2 {
+		a.Store.Map[a.Array[i]] = a.Array[i+1]
+	}
+	return Result{
+		Type: OkResult,
+	}
+}
+
+func (a *ArrayCommand) delHandler() Result{
 	return Result{}
 }
 
-func (a *ArrayCommand) delHandler(s *Store) Result{
-	return Result{}
-}
-
-func (a *ArrayCommand) existsHandler(s *Store) Result{
+func (a *ArrayCommand) existsHandler() Result{
 	return Result{}
 }
